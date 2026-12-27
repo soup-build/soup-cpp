@@ -92,6 +92,7 @@ class BuildTaskUnitTests {
 			SoupTest.logs)
 
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -274,6 +275,7 @@ class BuildTaskUnitTests {
 			SoupTest.logs)
 
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -465,6 +467,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -718,6 +721,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -1014,6 +1018,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -1310,6 +1315,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")

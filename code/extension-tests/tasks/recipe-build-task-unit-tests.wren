@@ -64,6 +64,7 @@ class RecipeBuildTaskUnitTests {
 				"TargetType": "StaticLibrary",
 				"TargetRootDirectory": "/(TARGET)/",
 				"Compiler": "MOCK",
+				"EnableScanDependencies": true,
 				"EnableWarningsAsErrors": true,
 				"DisabledWarnings": [],
 				"IncludeDirectories": [],
@@ -139,6 +140,7 @@ class RecipeBuildTaskUnitTests {
 				"TargetType": "StaticLibrary",
 				"TargetRootDirectory": "/(TARGET)/",
 				"Compiler": "MOCK",
+				"EnableScanDependencies": true,
 				"EnableWarningsAsErrors": true,
 				"DisabledWarnings": [],
 				"IncludeDirectories": [],
@@ -213,6 +215,7 @@ class RecipeBuildTaskUnitTests {
 				"TargetType": "StaticLibrary",
 				"TargetRootDirectory": "/(TARGET)/",
 				"Compiler": "MOCK",
+				"EnableScanDependencies": true,
 				"EnableWarningsAsErrors": true,
 				"DisabledWarnings": [
 					"4250",
