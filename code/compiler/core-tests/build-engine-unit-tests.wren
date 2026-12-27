@@ -6,11 +6,43 @@ import "soup-test" for SoupTest
 import "soup|build-utils:./path" for Path
 import "soup|build-utils:./build-operation" for BuildOperation
 import "../../test/assert" for Assert
+import "../core/approved-operation" for ApprovedOperation
 import "../core/build-engine" for BuildEngine
 import "../core/mock-compiler" for MockCompiler
 import "../core/build-arguments" for BuildArguments, BuildOptimizationLevel, BuildTargetType, SourceFile, HeaderFileSet
 import "../core/compile-arguments" for ModuleInterfaceUnitCompileArguments, LanguageStandard, OptimizationLevel, ResourceCompileArguments, SharedCompileArguments, TranslationUnitCompileArguments
 import "../core/link-arguments" for LinkArguments, LinkTarget
+
+/// <summary>
+/// A compiler with one scan that has an approved process and one that has none
+/// </summary>
+class ApprovedScanCompiler is MockCompiler {
+	construct new() {
+		super()
+	}
+
+	CreateScanDependenciesOperations(arguments) {
+		return [
+			ApprovedOperation.new(
+				"Approved",
+				Path.new("MockWorkingDirectory"),
+				Path.new("MockScanDeps.exe"),
+				[],
+				[],
+				[],
+				[
+					{ "Name": "helper.exe", "Reason": "The scanner leaves it." },
+				]),
+			BuildOperation.new(
+				"Plain",
+				Path.new("MockWorkingDirectory"),
+				Path.new("MockScanDeps.exe"),
+				[],
+				[],
+				[]),
+		]
+	}
+}
 
 class BuildEngineUnitTests {
 	construct new() {
@@ -39,6 +71,8 @@ class BuildEngineUnitTests {
 		this.Pass2_Library_ModuleInterface_WithPartitions_TransitiveImport()
 		System.print("BuildEngineUnitTests.Pass2_Library_ModuleInterfaceNoSource()")
 		this.Pass2_Library_ModuleInterfaceNoSource()
+		System.print("BuildEngineUnitTests.Pass1_WrapperKeepsApprovedProcesses()")
+		this.Pass1_WrapperKeepsApprovedProcesses()
 	}
 
 	Initialize_Success() {
@@ -137,7 +171,7 @@ class BuildEngineUnitTests {
 
 		// Verify build state
 		var expectedPreprocessorOperations = [
-			BuildOperation.new(
+			ApprovedOperation.new(
 				"Scan MockScanDeps: 0",
 				Path.new("MockWorkingDirectory"),
 				Path.new("/TARGET/parse-modules.exe"),
@@ -150,8 +184,9 @@ class BuildEngineUnitTests {
 					Path.new("TestFile1.cpp"),
 				],
 				[
-				]),
-			BuildOperation.new(
+				],
+				[]),
+			ApprovedOperation.new(
 				"Scan MockScanDeps: 0",
 				Path.new("MockWorkingDirectory"),
 				Path.new("/TARGET/parse-modules.exe"),
@@ -164,8 +199,9 @@ class BuildEngineUnitTests {
 					Path.new("TestFile2.cpp"),
 				],
 				[
-				]),
-			BuildOperation.new(
+				],
+				[]),
+			ApprovedOperation.new(
 				"Scan MockScanDeps: 0",
 				Path.new("MockWorkingDirectory"),
 				Path.new("/TARGET/parse-modules.exe"),
@@ -178,7 +214,8 @@ class BuildEngineUnitTests {
 					Path.new("TestFile3.cpp"),
 				],
 				[
-				]),
+				],
+				[]),
 		]
 
 		Assert.ListEqual(
@@ -2320,5 +2357,44 @@ class BuildEngineUnitTests {
 		Assert.Equal(
 			null,
 			result.TargetFile)
+	}
+
+	Pass1_WrapperKeepsApprovedProcesses() {
+		SoupTest.initialize()
+		SoupTest.globalState["Dependencies"] = {
+			"Tool": {
+				"mwasplund|parse-modules": {
+					"SharedState": {
+						"Build": {
+							"RunExecutable": "/TARGET/parse-modules.exe"
+						}
+					}
+				}
+			}
+		}
+
+		var arguments = BuildArguments.new()
+		arguments.LanguageStandard = LanguageStandard.CPP20
+		arguments.SourceRootDirectory = Path.new("C:/source/")
+		arguments.TargetRootDirectory = Path.new("C:/target/")
+		arguments.ObjectDirectory = Path.new("obj/")
+		arguments.SourceFiles = [
+			SourceFile.new(Path.new("TestFile.cpp"), Path.new("./"), null, false, null, []),
+		]
+
+		var uut = BuildEngine.new(ApprovedScanCompiler.new())
+		var result = uut.ExecutePass1(arguments)
+
+		Assert.Equal(2, result.count)
+
+		Assert.Equal("Scan Approved", result[0].Title)
+		var approvedProcesses = ApprovedOperation.GetApprovedProcesses(result[0])
+		Assert.Equal(1, approvedProcesses.count)
+		Assert.MapEqual(
+			{ "Name": "helper.exe", "Reason": "The scanner leaves it." },
+			approvedProcesses[0])
+
+		Assert.Equal("Scan Plain", result[1].Title)
+		Assert.Equal(0, ApprovedOperation.GetApprovedProcesses(result[1]).count)
 	}
 }
