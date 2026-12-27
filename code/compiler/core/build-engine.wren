@@ -3,6 +3,7 @@
 // </copyright>
 
 import "soup" for Soup
+import "./approved-operation" for ApprovedOperation
 import "./build-result" for BuildResult
 import "./build-arguments" for BuildOptimizationLevel, BuildTargetType
 import "./link-arguments" for LinkArguments, LinkTarget
@@ -10,7 +11,6 @@ import "./compile-arguments" for ModuleInterfaceUnitCompileArguments, Optimizati
 import "soup|build-utils:./map-extensions" for MapExtensions
 import "soup|build-utils:./path" for Path
 import "soup|build-utils:./set" for Set
-import "soup|build-utils:./build-operation" for BuildOperation
 import "soup|build-utils:./shared-operations" for SharedOperations
 
 /// <summary>
@@ -67,13 +67,15 @@ class BuildEngine {
 					"--",
 					"%(operation.Executable)",
 				] + operation.Arguments
-				var wrappedOperation = BuildOperation.new(
+				// The scanner runs inside of the wrapper, so what it leaves running is approved there
+				var wrappedOperation = ApprovedOperation.new(
 					"Scan " + operation.Title,
 					operation.WorkingDirectory,
 					parseModuleExecutable,
 					arguments,
 					operation.DeclaredInput,
-					operation.DeclaredOutput)
+					operation.DeclaredOutput,
+					ApprovedOperation.GetApprovedProcesses(operation))
 				result.add(wrappedOperation)
 			}
 		}

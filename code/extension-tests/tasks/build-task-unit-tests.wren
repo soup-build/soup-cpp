@@ -2,11 +2,12 @@
 // Copyright (c) Soup. All rights reserved.
 // </copyright>
 
-import "soup-test" for SoupTest, SoupTestOperation
+import "soup-test" for SoupTest, SoupTestOperation, SoupTestPreprocessorOperation
 import "../../extension/tasks/build-task" for BuildTask
 import "../../compiler/core/build-arguments" for BuildOptimizationLevel, BuildTargetType
 import "../../compiler/core/link-arguments" for LinkArguments, LinkTarget
 import "../../compiler/core/mock-compiler" for MockCompiler
+import "../../compiler/gcc/gcc-compiler" for GCCCompiler
 import "../../compiler/core/compile-arguments" for ModuleInterfaceUnitCompileArguments, LanguageStandard, OptimizationLevel, SharedCompileArguments, TranslationUnitCompileArguments
 import "soup|build-utils:./path" for Path
 import "../../test/assert" for Assert
@@ -28,6 +29,14 @@ class BuildTaskUnitTests {
 		this.Build_Library_ModuleInterface_WithPartitions()
 		System.print("BuildTaskUnitTests.Build_Library_ModuleInterfaceNoSource()")
 		this.Build_Library_ModuleInterfaceNoSource()
+		System.print("BuildTaskUnitTests.Build_MSVC_ApprovedProcesses()")
+		this.Build_MSVC_ApprovedProcesses()
+		System.print("BuildTaskUnitTests.Scan_MSVC_ApprovedProcesses()")
+		this.Scan_MSVC_ApprovedProcesses()
+		System.print("BuildTaskUnitTests.Scan_Clang_NoApprovedProcesses()")
+		this.Scan_Clang_NoApprovedProcesses()
+		System.print("BuildTaskUnitTests.Build_OtherCompilers_NoApprovedProcesses()")
+		this.Build_OtherCompilers_NoApprovedProcesses()
 	}
 
 	Build_WindowsApplication() {
@@ -92,6 +101,7 @@ class BuildTaskUnitTests {
 			SoupTest.logs)
 
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -274,6 +284,7 @@ class BuildTaskUnitTests {
 			SoupTest.logs)
 
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -465,6 +476,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -718,6 +730,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -1014,6 +1027,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -1310,6 +1324,7 @@ class BuildTaskUnitTests {
 
 		// Setup the shared arguments
 		var expectedCompileArguments = SharedCompileArguments.new()
+		expectedCompileArguments.EnableWarningsAsErrors = true
 		expectedCompileArguments.Standard = LanguageStandard.CPP20
 		expectedCompileArguments.Optimize = OptimizationLevel.None
 		expectedCompileArguments.SourceRootDirectory = Path.new("C:/source/")
@@ -1433,5 +1448,215 @@ class BuildTaskUnitTests {
 		Assert.MapEqual(
 			expectedSharedState,
 			SoupTest.sharedState)
+	}
+
+	Build_MSVC_ApprovedProcesses() {
+		var tools = {
+			"ClToolPath": "C:/bin/cl.exe",
+			"LinkToolPath": "C:/bin/link.exe",
+			"LibToolPath": "C:/bin/lib.exe",
+			"RCToolPath": "C:/bin/rc.exe",
+			"MLToolPath": "C:/bin/ml64.exe",
+		}
+
+		var compileOperations = [
+			"/TARGET/mkdir.exe: ",
+			"/TARGET/mkdir.exe: ",
+			"./writefile.exe: ",
+			"C:/bin/rc.exe: ",
+			"C:/bin/cl.exe: vctip.exe",
+			"C:/bin/ml64.exe: ",
+		]
+
+		Assert.ListEqual(
+			compileOperations + [
+				"C:/bin/link.exe: vctip.exe",
+				"/TARGET/copy.exe: ",
+			],
+			this.BuildAndDescribeApproved("MSVC", tools, BuildTargetType.Executable))
+		Assert.ListEqual(
+			compileOperations + [
+				"C:/bin/link.exe: vctip.exe",
+				"/TARGET/copy.exe: ",
+			],
+			this.BuildAndDescribeApproved("MSVC", tools, BuildTargetType.DynamicLibrary))
+		Assert.ListEqual(
+			compileOperations + [
+				"C:/bin/lib.exe: ",
+			],
+			this.BuildAndDescribeApproved("MSVC", tools, BuildTargetType.StaticLibrary))
+	}
+
+	Scan_MSVC_ApprovedProcesses() {
+		this.Scan("MSVC", {
+			"ClToolPath": "C:/bin/cl.exe",
+			"LinkToolPath": "C:/bin/link.exe",
+			"LibToolPath": "C:/bin/lib.exe",
+			"RCToolPath": "C:/bin/rc.exe",
+			"MLToolPath": "C:/bin/ml64.exe",
+		})
+
+		var expected = [
+			SoupTestPreprocessorOperation.new(
+				"Scan ./File.cpp",
+				"/TARGET/parse-modules.exe",
+				[
+					"--",
+					"C:/bin/cl.exe",
+					"/nologo",
+					"/scanDependencies-",
+					"/std:c++20",
+					"/D_UNICODE",
+					"/DUNICODE",
+					"/c",
+					"./File.cpp",
+					"/Fo\"C:/target/obj/File.obj\"",
+				],
+				"C:/source/",
+				[
+					"./File.cpp",
+				],
+				[
+					{
+						"Name": "vctip.exe",
+						"Reason": "MSVC cl.exe starts it and exits without waiting for it. Turning off the Visual Studio telemetry setting does not prevent it.",
+					},
+				]),
+		]
+		Assert.ListEqual(expected, SoupTest.operations)
+	}
+
+	Scan_Clang_NoApprovedProcesses() {
+		this.Scan("Clang", {
+			"Version": "23.0.0",
+			"Archiver": "/bin/ar",
+			"CppCompiler": "/bin/clang",
+			"CppScanner": "/bin/clang-scan-deps",
+		})
+
+		Assert.Equal(1, SoupTest.operations.count)
+		Assert.True(SoupTest.operations[0] is SoupTestPreprocessorOperation)
+		Assert.Equal(0, SoupTest.operations[0].approvedProcesses.count)
+	}
+
+	/// <summary>
+	/// Run the first pass that scans one file
+	/// </summary>
+	Scan(compiler, tools) {
+		SoupTest.initialize()
+		SoupTest.activeState[compiler] = tools
+		SoupTest.activeState["Build"] = {
+			"Architecture": "x64",
+			"System": "Win32",
+			"Compiler": compiler,
+			"TargetName": "my-program",
+			"TargetType": BuildTargetType.Executable,
+			"LanguageStandard": LanguageStandard.CPP20,
+			"SourceRootDirectory": "C:/source/",
+			"TargetRootDirectory": "C:/target/",
+			"ObjectDirectory": "obj/",
+			"BinaryDirectory": "bin/",
+			"Source": [
+				{
+					"File": "File.cpp",
+					"Root": "./",
+				},
+			],
+		}
+		SoupTest.globalState["Dependencies"] = {
+			"Tool": {
+				"mwasplund|parse-modules": {
+					"SharedState": { "Build": { "RunExecutable": "/TARGET/parse-modules.exe" } }
+				},
+			},
+		}
+
+		BuildTask.evaluate()
+	}
+
+	Build_OtherCompilers_NoApprovedProcesses() {
+		var clang = {
+			"Version": "23.0.0",
+			"Archiver": "/bin/ar",
+			"CppCompiler": "/bin/clang",
+		}
+
+		// The built in GCC factory does not match the constructor of the compiler
+		BuildTask.registerCompiler("GCC_TEST", Fn.new { |activeState|
+			return GCCCompiler.new(Path.new("/bin/gcc"), Path.new("/bin/gcc"))
+		})
+
+		for (targetType in [
+			BuildTargetType.Executable,
+			BuildTargetType.DynamicLibrary,
+			BuildTargetType.StaticLibrary,
+		]) {
+			for (result in [
+				this.BuildAndDescribeApproved("Clang", clang, targetType),
+				this.BuildAndDescribeApproved("GCC_TEST", {}, targetType),
+			]) {
+				Assert.True(result.count > 3)
+				for (value in result) {
+					Assert.True(value.endsWith(": "))
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Build with a real compiler and get the executable and the approved processes that were
+	/// registered with Soup for each operation
+	/// </summary>
+	BuildAndDescribeApproved(compiler, tools, targetType) {
+		SoupTest.initialize()
+		SoupTest.activeState[compiler] = tools
+		SoupTest.activeState["Build"] = {
+			"Architecture": "x64",
+			"System": "Win32",
+			"Compiler": compiler,
+			"TargetName": "my-program",
+			"TargetType": targetType,
+			"LanguageStandard": LanguageStandard.CPP20,
+			"SourceRootDirectory": "C:/source/",
+			"TargetRootDirectory": "C:/target/",
+			"ObjectDirectory": "obj/",
+			"BinaryDirectory": "bin/",
+			"Source": [
+				{
+					"File": "File.cpp",
+					"Root": "./",
+				},
+			],
+			"AssemblySource": [
+				"Assembly.asm",
+			],
+			"RuntimeDependencies": [
+				"C:/other/Runtime.dll",
+			],
+		}
+
+		// Clang does not support resources
+		if (compiler == "MSVC") {
+			SoupTest.activeState["Build"]["ResourcesFile"] = "Resources.rc"
+		}
+
+		SoupTest.globalState["Dependencies"] = {
+			"Tool": {
+				"mwasplund|copy": {
+					"SharedState": { "Build": { "RunExecutable": "/TARGET/copy.exe" } }
+				},
+				"mwasplund|mkdir": {
+					"SharedState": { "Build": { "RunExecutable": "/TARGET/mkdir.exe" } }
+				},
+			},
+		}
+		SoupTest.globalState["Preprocessors"] = {}
+
+		BuildTask.evaluate()
+
+		return SoupTest.operations.map {|operation|
+			var names = operation.approvedProcesses.map {|value| value["Name"] }
+			return "%(operation.executable): %(names.join(","))"
+		}.toList
 	}
 }

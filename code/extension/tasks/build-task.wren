@@ -8,6 +8,7 @@ import "soup|build-utils:./set" for Set
 import "soup|build-utils:./list-extensions" for ListExtensions
 import "soup|build-utils:./map-extensions" for MapExtensions
 import "soup|build-utils:./semantic-version" for SemanticVersion
+import "soup|cpp-compiler:./approved-operation" for ApprovedOperation
 import "soup|cpp-compiler:./build-arguments" for BuildArguments, BuildOptimizationLevel, SourceFile, HeaderFileSet
 import "soup|cpp-compiler:./build-engine" for BuildEngine
 import "soup|cpp-compiler-clang:./clang-compiler" for ClangCompiler
@@ -231,12 +232,23 @@ class BuildTask is SoupTask {
 			if (preprocessorOperations.count > 0) {
 				// Register the build operations
 				for (operation in preprocessorOperations) {
-					Soup.createPreprocessorOperation(
-						operation.Title,
-						operation.Executable.toString,
-						operation.Arguments,
-						operation.WorkingDirectory.toString,
-						ListExtensions.ConvertFromPathList(operation.DeclaredInput))
+					var approvedProcesses = ApprovedOperation.GetApprovedProcesses(operation)
+					if (approvedProcesses.count > 0) {
+						Soup.createPreprocessorOperation(
+							operation.Title,
+							operation.Executable.toString,
+							operation.Arguments,
+							operation.WorkingDirectory.toString,
+							ListExtensions.ConvertFromPathList(operation.DeclaredInput),
+							approvedProcesses)
+					} else {
+						Soup.createPreprocessorOperation(
+							operation.Title,
+							operation.Executable.toString,
+							operation.Arguments,
+							operation.WorkingDirectory.toString,
+							ListExtensions.ConvertFromPathList(operation.DeclaredInput))
+					}
 				}
 			} else {
 				// Since there are no preprocessor operations we can skip to the real build
@@ -268,13 +280,25 @@ class BuildTask is SoupTask {
 
 			// Register the build operations
 			for (operation in buildResult.BuildOperations) {
-				Soup.createOperation(
-					operation.Title,
-					operation.Executable.toString,
-					operation.Arguments,
-					operation.WorkingDirectory.toString,
-					ListExtensions.ConvertFromPathList(operation.DeclaredInput),
-					ListExtensions.ConvertFromPathList(operation.DeclaredOutput))
+				var approvedProcesses = ApprovedOperation.GetApprovedProcesses(operation)
+				if (approvedProcesses.count > 0) {
+					Soup.createOperation(
+						operation.Title,
+						operation.Executable.toString,
+						operation.Arguments,
+						operation.WorkingDirectory.toString,
+						ListExtensions.ConvertFromPathList(operation.DeclaredInput),
+						ListExtensions.ConvertFromPathList(operation.DeclaredOutput),
+						approvedProcesses)
+				} else {
+					Soup.createOperation(
+						operation.Title,
+						operation.Executable.toString,
+						operation.Arguments,
+						operation.WorkingDirectory.toString,
+						ListExtensions.ConvertFromPathList(operation.DeclaredInput),
+						ListExtensions.ConvertFromPathList(operation.DeclaredOutput))
+				}
 			}
 		}
 

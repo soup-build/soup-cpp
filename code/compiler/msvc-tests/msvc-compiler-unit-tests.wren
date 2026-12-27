@@ -4,6 +4,7 @@
 
 import "soup|build-utils:./path" for Path
 import "soup|build-utils:./build-operation" for BuildOperation
+import "soup|cpp-compiler:./approved-operation" for ApprovedOperation
 import "../../test/assert" for Assert
 import "../msvc/msvc-compiler" for MSVCCompiler
 import "../core/link-arguments" for LinkArguments, LinkTarget
@@ -34,6 +35,12 @@ class MSVCCompilerUnitTests {
 		this.LinkExecutable_Simple()
 		System.print("MSVCCompilerUnitTests.LinkWindowsApplication_Simple()")
 		this.LinkWindowsApplication_Simple()
+		System.print("MSVCCompilerUnitTests.GetApprovedProcesses()")
+		this.GetApprovedProcesses()
+		System.print("MSVCCompilerUnitTests.Compile_OnlyCompilerIsApproved()")
+		this.Compile_OnlyCompilerIsApproved()
+		System.print("MSVCCompilerUnitTests.Link_OnlyLinkerIsApproved()")
+		this.Link_OnlyLinkerIsApproved()
 	}
 
 	// [Fact]
@@ -79,7 +86,7 @@ class MSVCCompilerUnitTests {
 
 		// Verify result
 		var expected = [
-			BuildOperation.new(
+			ApprovedOperation.new(
 				"./File.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -97,7 +104,8 @@ class MSVCCompilerUnitTests {
 					Path.new("File.cpp"),
 				],
 				[
-				]),
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
 		]
 
 		Assert.ListEqual(expected, result)
@@ -143,7 +151,7 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("./ObjectDir/SharedCompileArguments.rsp"),
 				]),
-			BuildOperation.new(
+			ApprovedOperation.new(
 				"./File.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -158,7 +166,8 @@ class MSVCCompilerUnitTests {
 				],
 				[
 					Path.new("C:/target/obj/File.obj"),
-				]),
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
 		]
 
 		Assert.ListEqual(expected, result)
@@ -215,7 +224,7 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("./ObjectDir/SharedCompileArguments.rsp"),
 				]),
-			BuildOperation.new(
+			ApprovedOperation.new(
 				"./File.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -238,7 +247,8 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("C:/target/obj/File.obj"),
 					Path.new("C:/target/obj/File.pcm"),
-				]),
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
 		]
 
 		Assert.ListEqual(expected, result)
@@ -296,7 +306,7 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("./ObjectDir/SharedCompileArguments.rsp"),
 				]),
-			BuildOperation.new(
+			ApprovedOperation.new(
 				"./File.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -319,7 +329,8 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("C:/target/obj/File.obj"),
 					Path.new("C:/target/obj/File.pcm"),
-				]),
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
 		]
 
 		Assert.ListEqual(expected, result)
@@ -392,7 +403,7 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("./ObjectDir/SharedCompileArguments.rsp"),
 				]),
-			BuildOperation.new(
+			ApprovedOperation.new(
 				"./File1.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -415,8 +426,9 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("C:/target/obj/File1.obj"),
 					Path.new("C:/target/obj/File1.pcm"),
-				]),
-			BuildOperation.new(
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
+			ApprovedOperation.new(
 				"./File2.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -439,8 +451,9 @@ class MSVCCompilerUnitTests {
 				[
 					Path.new("C:/target/obj/File2.obj"),
 					Path.new("C:/target/obj/File2.pcm"),
-				]),
-			BuildOperation.new(
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
+			ApprovedOperation.new(
 				"./File3.cpp",
 				Path.new("C:/source/"),
 				Path.new("C:/bin/mock.cl.exe"),
@@ -465,7 +478,8 @@ class MSVCCompilerUnitTests {
 				],
 				[
 					Path.new("C:/target/obj/File3.obj"),
-				]),
+				],
+				MSVCCompiler.GetApprovedProcesses("cl.exe")),
 		]
 
 		Assert.ListEqual(expected, result)
@@ -562,7 +576,7 @@ class MSVCCompilerUnitTests {
 		var result = uut.CreateLinkOperation(arguments)
 
 		// Verify result
-		var expected = BuildOperation.new(
+		var expected = ApprovedOperation.new(
 			"./Library.mock.a",
 			Path.new("C:/target/"),
 			Path.new("C:/bin/mock.lib.exe"),
@@ -578,7 +592,8 @@ class MSVCCompilerUnitTests {
 			],
 			[
 				Path.new("C:/target/Library.mock.a"),
-			])
+			],
+			[])
 
 		Assert.Equal(expected, result)
 	}
@@ -607,7 +622,7 @@ class MSVCCompilerUnitTests {
 		var result = uut.CreateLinkOperation(arguments)
 
 		// Verify result
-		var expected = BuildOperation.new(
+		var expected = ApprovedOperation.new(
 			"./Something.exe",
 			Path.new("C:/target/"),
 			Path.new("C:/bin/mock.link.exe"),
@@ -626,7 +641,8 @@ class MSVCCompilerUnitTests {
 			],
 			[
 				Path.new("C:/target/Something.exe"),
-			])
+			],
+			MSVCCompiler.GetApprovedProcesses("link.exe"))
 
 		Assert.Equal(expected, result)
 	}
@@ -655,7 +671,7 @@ class MSVCCompilerUnitTests {
 		var result = uut.CreateLinkOperation(arguments)
 
 		// Verify result
-		var expected = BuildOperation.new(
+		var expected = ApprovedOperation.new(
 			"./Something.exe",
 			Path.new("C:/target/"),
 			Path.new("C:/bin/mock.link.exe"),
@@ -674,8 +690,122 @@ class MSVCCompilerUnitTests {
 			],
 			[
 				Path.new("C:/target/Something.exe"),
-			])
+			],
+			MSVCCompiler.GetApprovedProcesses("link.exe"))
 
 		Assert.Equal(expected, result)
+	}
+
+	// [Fact]
+	GetApprovedProcesses() {
+		var result = MSVCCompiler.GetApprovedProcesses("cl.exe")
+
+		Assert.Equal(1, result.count)
+		Assert.MapEqual(
+			{
+				"Name": "vctip.exe",
+				"Reason": "MSVC cl.exe starts it and exits without waiting for it. Turning off the Visual Studio telemetry setting does not prevent it.",
+			},
+			result[0])
+	}
+
+	// [Fact]
+	Compile_OnlyCompilerIsApproved() {
+		var uut = MSVCCompiler.new(
+			Path.new("C:/bin/mock.cl.exe"),
+			Path.new("C:/bin/mock.link.exe"),
+			Path.new("C:/bin/mock.lib.exe"),
+			Path.new("C:/bin/mock.rc.exe"),
+			Path.new("C:/bin/mock.ml.exe"))
+
+		var arguments = SharedCompileArguments.new()
+		arguments.Standard = LanguageStandard.CPP11
+		arguments.Optimize = OptimizationLevel.None
+		arguments.SourceRootDirectory = Path.new("C:/source/")
+		arguments.TargetRootDirectory = Path.new("C:/target/")
+		arguments.ObjectDirectory = Path.new("ObjectDir/")
+		arguments.ResourceFile = ResourceCompileArguments.new(
+			Path.new("Resources.rc"),
+			Path.new("obj/Resources.res"))
+
+		var moduleUnitArguments = ModuleInterfaceUnitCompileArguments.new()
+		moduleUnitArguments.ModuleName = "Module"
+		moduleUnitArguments.SourceFile = Path.new("Module.cpp")
+		moduleUnitArguments.TargetFile = Path.new("obj/Module.obj")
+		moduleUnitArguments.ModuleInterfaceTarget = Path.new("obj/Module.ifc")
+		arguments.ModuleInterfaceUnits = [
+			moduleUnitArguments,
+		]
+
+		var translationUnitArguments = TranslationUnitCompileArguments.new()
+		translationUnitArguments.SourceFile = Path.new("File.cpp")
+		translationUnitArguments.TargetFile = Path.new("obj/File.obj")
+		arguments.TranslationUnits = [
+			translationUnitArguments,
+		]
+
+		var assemblyUnitArguments = TranslationUnitCompileArguments.new()
+		assemblyUnitArguments.SourceFile = Path.new("File.asm")
+		assemblyUnitArguments.TargetFile = Path.new("obj/File.asm.obj")
+		arguments.AssemblyUnits = [
+			assemblyUnitArguments,
+		]
+
+		var result = uut.CreateCompileOperations(arguments)
+
+		Assert.ListEqual(
+			[
+				"./writefile.exe: ",
+				"C:/bin/mock.rc.exe: ",
+				"C:/bin/mock.cl.exe: vctip.exe",
+				"C:/bin/mock.cl.exe: vctip.exe",
+				"C:/bin/mock.ml.exe: ",
+			],
+			result.map {|operation| this.DescribeApproved(operation) }.toList)
+	}
+
+	// [Fact]
+	Link_OnlyLinkerIsApproved() {
+		var uut = MSVCCompiler.new(
+			Path.new("C:/bin/mock.cl.exe"),
+			Path.new("C:/bin/mock.link.exe"),
+			Path.new("C:/bin/mock.lib.exe"),
+			Path.new("C:/bin/mock.rc.exe"),
+			Path.new("C:/bin/mock.ml.exe"))
+
+		var arguments = LinkArguments.new()
+		arguments.TargetArchitecture = "x64"
+		arguments.TargetFile = Path.new("Target.out")
+		arguments.ImplementationFile = Path.new("Target.lib")
+		arguments.TargetRootDirectory = Path.new("C:/target/")
+		arguments.ObjectFiles = [
+			Path.new("File.mock.obj"),
+		]
+
+		var result = []
+		for (targetType in [
+			LinkTarget.StaticLibrary,
+			LinkTarget.DynamicLibrary,
+			LinkTarget.Executable,
+			LinkTarget.WindowsApplication,
+		]) {
+			arguments.TargetType = targetType
+			result.add(this.DescribeApproved(uut.CreateLinkOperation(arguments)))
+		}
+
+		Assert.ListEqual(
+			[
+				"C:/bin/mock.lib.exe: ",
+				"C:/bin/mock.link.exe: vctip.exe",
+				"C:/bin/mock.link.exe: vctip.exe",
+				"C:/bin/mock.link.exe: vctip.exe",
+			],
+			result)
+	}
+
+	// The equality of a plain build operation does not look at approvals, so check them by name
+	DescribeApproved(operation) {
+		var names = ApprovedOperation.GetApprovedProcesses(operation).map {|value| value["Name"] }
+		return "%(operation.Executable): %(names.join(","))"
 	}
 }
