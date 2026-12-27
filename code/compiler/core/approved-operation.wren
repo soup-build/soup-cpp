@@ -2,6 +2,7 @@
 // Copyright (c) Soup. All rights reserved.
 // </copyright>
 
+import "soup" for Soup
 import "soup|build-utils:./build-operation" for BuildOperation
 
 /// <summary>
@@ -24,10 +25,23 @@ class ApprovedOperation is BuildOperation {
 	ApprovedProcesses { _approvedProcesses }
 
 	/// <summary>
-	/// Get the approved processes of any build operation, a plain operation has none
+	/// Check if this version of Soup can be told about approved processes.
+	/// An older one aborts on the calls that take them. It never fails an operation that leaves
+	/// a process running, so there it is safe to leave the approvals out.
+	/// </summary>
+	static isSupported {
+		var attributes = Soup.attributes
+		if (attributes == null || attributes.self == null) return false
+		var values = attributes.self[null]
+		return values != null && values.containsKey("approvedProcesses")
+	}
+
+	/// <summary>
+	/// Get the approved processes to pass on to Soup for any build operation.
+	/// A plain operation has none, and neither has any operation when Soup does not support them.
 	/// </summary>
 	static GetApprovedProcesses(operation) {
-		return operation is ApprovedOperation ? operation.ApprovedProcesses : []
+		return operation is ApprovedOperation && isSupported ? operation.ApprovedProcesses : []
 	}
 
 	==(other) {

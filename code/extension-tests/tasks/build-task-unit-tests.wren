@@ -2,7 +2,7 @@
 // Copyright (c) Soup. All rights reserved.
 // </copyright>
 
-import "soup-test" for SoupTest, SoupTestOperation
+import "soup-test" for SoupTest, SoupTestOperation, SoupTestPreprocessorOperation
 import "../../extension/tasks/build-task" for BuildTask
 import "../../compiler/core/build-arguments" for BuildOptimizationLevel, BuildTargetType
 import "../../compiler/core/link-arguments" for LinkArguments, LinkTarget
@@ -31,6 +31,10 @@ class BuildTaskUnitTests {
 		this.Build_Library_ModuleInterfaceNoSource()
 		System.print("BuildTaskUnitTests.Build_MSVC_ApprovedProcesses()")
 		this.Build_MSVC_ApprovedProcesses()
+		System.print("BuildTaskUnitTests.Scan_MSVC_ApprovedProcesses()")
+		this.Scan_MSVC_ApprovedProcesses()
+		System.print("BuildTaskUnitTests.Scan_Clang_NoApprovedProcesses()")
+		this.Scan_Clang_NoApprovedProcesses()
 		System.print("BuildTaskUnitTests.Build_OtherCompilers_NoApprovedProcesses()")
 		this.Build_OtherCompilers_NoApprovedProcesses()
 	}
@@ -1481,6 +1485,93 @@ class BuildTaskUnitTests {
 				"C:/bin/lib.exe: ",
 			],
 			this.BuildAndDescribeApproved("MSVC", tools, BuildTargetType.StaticLibrary))
+	}
+
+	Scan_MSVC_ApprovedProcesses() {
+		this.Scan("MSVC", {
+			"ClToolPath": "C:/bin/cl.exe",
+			"LinkToolPath": "C:/bin/link.exe",
+			"LibToolPath": "C:/bin/lib.exe",
+			"RCToolPath": "C:/bin/rc.exe",
+			"MLToolPath": "C:/bin/ml64.exe",
+		})
+
+		var expected = [
+			SoupTestPreprocessorOperation.new(
+				"Scan ./File.cpp",
+				"/TARGET/parse-modules.exe",
+				[
+					"--",
+					"C:/bin/cl.exe",
+					"/nologo",
+					"/scanDependencies-",
+					"/std:c++20",
+					"/D_UNICODE",
+					"/DUNICODE",
+					"/c",
+					"./File.cpp",
+					"/Fo\"C:/target/obj/File.obj\"",
+				],
+				"C:/source/",
+				[
+					"./File.cpp",
+				],
+				[
+					{
+						"Name": "vctip.exe",
+						"Reason": "MSVC cl.exe starts it and exits without waiting for it. Turning off the Visual Studio telemetry setting does not prevent it.",
+					},
+				]),
+		]
+		Assert.ListEqual(expected, SoupTest.operations)
+	}
+
+	Scan_Clang_NoApprovedProcesses() {
+		this.Scan("Clang", {
+			"Version": "23.0.0",
+			"Archiver": "/bin/ar",
+			"CppCompiler": "/bin/clang",
+			"CppScanner": "/bin/clang-scan-deps",
+		})
+
+		Assert.Equal(1, SoupTest.operations.count)
+		Assert.True(SoupTest.operations[0] is SoupTestPreprocessorOperation)
+		Assert.Equal(0, SoupTest.operations[0].approvedProcesses.count)
+	}
+
+	/// <summary>
+	/// Run the first pass that scans one file
+	/// </summary>
+	Scan(compiler, tools) {
+		SoupTest.initialize()
+		SoupTest.activeState[compiler] = tools
+		SoupTest.activeState["Build"] = {
+			"Architecture": "x64",
+			"System": "Win32",
+			"Compiler": compiler,
+			"TargetName": "my-program",
+			"TargetType": BuildTargetType.Executable,
+			"LanguageStandard": LanguageStandard.CPP20,
+			"SourceRootDirectory": "C:/source/",
+			"TargetRootDirectory": "C:/target/",
+			"ObjectDirectory": "obj/",
+			"BinaryDirectory": "bin/",
+			"Source": [
+				{
+					"File": "File.cpp",
+					"Root": "./",
+				},
+			],
+		}
+		SoupTest.globalState["Dependencies"] = {
+			"Tool": {
+				"mwasplund|parse-modules": {
+					"SharedState": { "Build": { "RunExecutable": "/TARGET/parse-modules.exe" } }
+				},
+			},
+		}
+
+		BuildTask.evaluate()
 	}
 
 	Build_OtherCompilers_NoApprovedProcesses() {
