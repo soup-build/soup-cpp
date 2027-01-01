@@ -61,7 +61,7 @@ class MSVCArgumentBuilder {
 		} else if (sharedArguments.Standard == LanguageStandard.CPP20) {
 			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++20")
 		} else if (sharedArguments.Standard == LanguageStandard.CPP23) {
-			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++23preview")
+			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++23")
 		} else if (sharedArguments.Standard == LanguageStandard.CPP26) {
 			Fiber.abort("C++ 26 not supported by MSVC yet.")
 		} else {
@@ -170,7 +170,7 @@ class MSVCArgumentBuilder {
 		} else if (arguments.Standard == LanguageStandard.CPP20) {
 			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++20")
 		} else if (arguments.Standard == LanguageStandard.CPP23) {
-			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++23preview")
+			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++23")
 		} else if (arguments.Standard == LanguageStandard.CPP26) {
 			MSVCArgumentBuilder.AddParameter(commandArguments, MSVCArgumentBuilder.Compiler_ArgumentParameter_Standard, "c++latest")
 		} else {

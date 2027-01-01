@@ -212,7 +212,7 @@ class MSVCArgumentBuilderUnitTests {
 			"/Zc:inline",
 			"/Zc:throwingNew",
 			"/W4",
-			"/std:c++23preview",
+			"/std:c++23",
 			"/Od",
 			"/D_UNICODE",
 			"/DUNICODE",
